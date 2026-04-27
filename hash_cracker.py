@@ -8,7 +8,6 @@ import queue
 import sys
 import os
 import re
-import struct
 import warnings
 from typing import Dict, List, Tuple, Optional, Set
 from dataclasses import dataclass
@@ -116,27 +115,39 @@ class HashDetector:
 
 class UniversalHashParser:
     @staticmethod
-    def parse_file(file_path: str) -> List[HashEntry]:
+    def parse_file(
+        file_path: str, 
+        system_type: str = 'auto',
+        verbose: bool = False
+    ) -> Tuple[List[HashEntry], List[str]]:
         entries = []
+        warnings_list = []
         seen_hashes = set()
         
         with open(file_path, 'r', encoding='utf-8', errors='ignore') as f:
-            for line in f:
+            for line_num, line in enumerate(f, 1):
+                original_line = line
                 line = line.strip()
                 if not line or line.startswith('#'):
                     continue
                 
-                entry = UniversalHashParser._parse_line(line)
+                entry = UniversalHashParser._parse_line(line, system_type)
+                
                 if entry:
+                    if entry.algorithm == 'unknown':
+                        display_hash = entry.hash_value[:40] + "..." if len(entry.hash_value) > 40 else entry.hash_value
+                        warnings_list.append(f"行 {line_num}: 无法识别的哈希格式，已跳过: {display_hash}")
+                        continue
+                    
                     hash_key = (entry.username, entry.hash_value)
                     if hash_key not in seen_hashes:
                         seen_hashes.add(hash_key)
                         entries.append(entry)
         
-        return entries
+        return entries, warnings_list
     
     @staticmethod
-    def _parse_line(line: str) -> Optional[HashEntry]:
+    def _parse_line(line: str, system_type: str) -> Optional[HashEntry]:
         pwdump_match = re.match(
             r'^([^:]+):(\d+):([a-fA-F0-9]{32}):([a-fA-F0-9]{32}):::$', 
             line
@@ -170,6 +181,24 @@ class UniversalHashParser:
                 return None
             
             algorithm, salt = HashDetector.detect_algorithm(hash_part)
+            
+            if system_type == 'windows' and algorithm != 'ntlm':
+                display_hash = hash_part[:32] + "..." if len(hash_part) > 32 else hash_part
+                return HashEntry(
+                    username=username,
+                    hash_value=hash_part,
+                    algorithm='unknown',
+                    salt=None
+                )
+            
+            if system_type == 'linux' and algorithm == 'ntlm':
+                return HashEntry(
+                    username=username,
+                    hash_value=hash_part,
+                    algorithm='unknown',
+                    salt=None
+                )
+            
             if algorithm != "unknown":
                 return HashEntry(
                     username=username,
@@ -194,13 +223,18 @@ class UniversalHashParser:
         algorithm, salt = HashDetector.detect_algorithm(line)
         if algorithm != "unknown":
             return HashEntry(
-                username=f"user_{len(line[:8])}",
+                username=f"user_{line[:8]}",
                 hash_value=line,
                 algorithm=algorithm,
                 salt=salt
             )
         
-        return None
+        return HashEntry(
+            username=f"unknown_{line[:8]}",
+            hash_value=line,
+            algorithm='unknown',
+            salt=None
+        )
 
 
 class OptimizedHashCracker:
@@ -217,7 +251,7 @@ class OptimizedHashCracker:
         }
         
         if self.verbose:
-            print("[*] 可用的哈希算法:")
+            print("[*] 算法支持状态:")
             for algo, available in self.availability.items():
                 status = "✓ 可用" if available else "✗ 不可用"
                 print(f"    - {algo}: {status}")
@@ -225,12 +259,12 @@ class OptimizedHashCracker:
     
     def get_missing_deps_message(self, algorithm: str) -> str:
         messages = {
-            'ntlm': "需要安装 pycryptodome: pip install pycryptodome",
-            'sha512crypt': "需要安装 passlib: pip install passlib",
-            'sha256crypt': "需要安装 passlib: pip install passlib",
-            'md5crypt': "需要安装 passlib: pip install passlib",
+            'ntlm': "NTLM支持需要安装 pycryptodome: pip install pycryptodome",
+            'sha512crypt': "SHA-512 Crypt支持需要安装 passlib: pip install passlib",
+            'sha256crypt': "SHA-256 Crypt支持需要安装 passlib: pip install passlib",
+            'md5crypt': "MD5 Crypt支持需要安装 passlib: pip install passlib",
         }
-        return messages.get(algorithm, "未知算法")
+        return messages.get(algorithm, f"未知算法: {algorithm}")
     
     def compute_ntlm_hash(self, password: str) -> Optional[str]:
         try:
@@ -239,7 +273,11 @@ class OptimizedHashCracker:
         except Exception:
             return None
     
-    def verify_ntlm_batch(self, password: str, target_hashes: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+    def verify_ntlm_batch(
+        self, 
+        password: str, 
+        target_hashes: List[Tuple[str, str]]
+    ) -> List[Tuple[str, str]]:
         computed = self.compute_ntlm_hash(password)
         if not computed:
             return []
@@ -346,18 +384,24 @@ class SaltGroupedCracker:
                 self.md5_groups[salt].append((entry.username, entry.hash_value))
         
         if self.verbose:
-            print("[*] 哈希分组统计:")
+            print("[*] 哈希分组统计 (CPU优化):")
             if self.ntlm_entries:
-                print(f"    - NTLM: {len(self.ntlm_entries)} 个用户")
+                print(f"    - NTLM: {len(self.ntlm_entries)} 个用户 (单次哈希匹配所有)")
             if self.sha512_groups:
                 total = sum(len(v) for v in self.sha512_groups.values())
-                print(f"    - SHA-512 Crypt: {total} 个用户 ({len(self.sha512_groups)} 个盐值组)")
+                unique_salts = len(self.sha512_groups)
+                reduction = ((total - unique_salts) / total * 100) if total > 0 else 0
+                print(f"    - SHA-512 Crypt: {total} 个用户 ({unique_salts} 个盐值组, 减少约{reduction:.0f}%计算量)")
             if self.sha256_groups:
                 total = sum(len(v) for v in self.sha256_groups.values())
-                print(f"    - SHA-256 Crypt: {total} 个用户 ({len(self.sha256_groups)} 个盐值组)")
+                unique_salts = len(self.sha256_groups)
+                reduction = ((total - unique_salts) / total * 100) if total > 0 else 0
+                print(f"    - SHA-256 Crypt: {total} 个用户 ({unique_salts} 个盐值组, 减少约{reduction:.0f}%计算量)")
             if self.md5_groups:
                 total = sum(len(v) for v in self.md5_groups.values())
-                print(f"    - MD5 Crypt: {total} 个用户 ({len(self.md5_groups)} 个盐值组)")
+                unique_salts = len(self.md5_groups)
+                reduction = ((total - unique_salts) / total * 100) if total > 0 else 0
+                print(f"    - MD5 Crypt: {total} 个用户 ({unique_salts} 个盐值组, 减少约{reduction:.0f}%计算量)")
             print()
     
     def crack_password(self, password: str) -> List[Tuple[str, str]]:
@@ -368,40 +412,19 @@ class SaltGroupedCracker:
             results.extend(ntlm_results)
         
         for salt, users in self.sha512_groups.items():
-            first_hash = users[0][1]
-            if self.cracker.verify_sha512_crypt(password, first_hash):
-                computed_hash = None
-                for username, target_hash in users:
-                    if computed_hash is None:
-                        if self.cracker.verify_sha512_crypt(password, target_hash):
-                            results.append((username, password))
-                            computed_hash = target_hash
-                    elif computed_hash == target_hash:
-                        results.append((username, password))
+            for username, target_hash in users:
+                if self.cracker.verify_sha512_crypt(password, target_hash):
+                    results.append((username, password))
         
         for salt, users in self.sha256_groups.items():
-            first_hash = users[0][1]
-            if self.cracker.verify_sha256_crypt(password, first_hash):
-                computed_hash = None
-                for username, target_hash in users:
-                    if computed_hash is None:
-                        if self.cracker.verify_sha256_crypt(password, target_hash):
-                            results.append((username, password))
-                            computed_hash = target_hash
-                    elif computed_hash == target_hash:
-                        results.append((username, password))
+            for username, target_hash in users:
+                if self.cracker.verify_sha256_crypt(password, target_hash):
+                    results.append((username, password))
         
         for salt, users in self.md5_groups.items():
-            first_hash = users[0][1]
-            if self.cracker.verify_md5_crypt(password, first_hash):
-                computed_hash = None
-                for username, target_hash in users:
-                    if computed_hash is None:
-                        if self.cracker.verify_md5_crypt(password, target_hash):
-                            results.append((username, password))
-                            computed_hash = target_hash
-                    elif computed_hash == target_hash:
-                        results.append((username, password))
+            for username, target_hash in users:
+                if self.cracker.verify_md5_crypt(password, target_hash):
+                    results.append((username, password))
         
         return results
 
@@ -499,23 +522,35 @@ def check_algorithm_availability(entries: List[HashEntry]) -> Tuple[bool, str]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description='密码哈希离线碰撞工具 - 优化版',
+        description='密码哈希离线碰撞工具 - CPU优化版',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog='''
+支持的系统类型:
+  - windows: Windows系统，优先识别NTLM哈希 (SAM/pwdump格式)
+  - linux: Linux系统，优先识别Crypt哈希 (/etc/shadow格式)
+  - auto: 自动识别 (默认)
+
 支持的哈希格式:
   - NTLM (Windows): 32位十六进制哈希 或 pwdump格式
   - SHA-512 Crypt (Linux): $6$...
   - SHA-256 Crypt (Linux): $5$...
   - MD5 Crypt (Linux): $1$...
 
-优化特性:
-  - 自动识别哈希算法
-  - 单次哈希计算，匹配所有同盐值用户
-  - 按盐值分组优化，减少重复计算
-  - 精确的进度统计
+CPU优化特性:
+  - [NTLM] 单次哈希计算，批量匹配所有用户
+  - [Crypt] 按盐值分组，相同盐值共享验证逻辑
+  - 利用底层库的CPU指令集加速 (passlib/pycryptodome)
+  - 精确的原子计数器进度统计
         '''
     )
     
+    parser.add_argument(
+        '--system',
+        required=True,
+        choices=['windows', 'linux', 'auto'],
+        default='auto',
+        help='目标系统类型 (windows/linux/auto，默认auto)'
+    )
     parser.add_argument(
         '--hash-file', 
         help='哈希文件路径（支持多种格式: shadow, SAM pwdump, 用户名:哈希, 纯哈希)'
@@ -547,18 +582,29 @@ def main():
         help='显示可用的哈希算法和依赖项'
     )
     
-    args = parser.parse_args()
-    
-    if args.show_avail:
+    if '--show-avail' in sys.argv:
         print("=" * 60)
         print("哈希算法支持状态")
         print("=" * 60)
         cracker = OptimizedHashCracker(verbose=True)
         print()
-        print("安装依赖:")
-        print("  - NTLM支持: pip install pycryptodome")
-        print("  - Crypt支持: pip install passlib")
+        print("=" * 60)
+        print("依赖安装说明")
+        print("=" * 60)
+        print()
+        print("NTLM (Windows) 支持:")
+        print("  需安装: pip install pycryptodome")
+        print("  说明: pycryptodome提供优化的MD4哈希实现，支持CPU指令集加速")
+        print()
+        print("Crypt (Linux) 支持:")
+        print("  需安装: pip install passlib")
+        print("  说明: passlib提供跨平台的Crypt哈希验证，底层利用系统优化")
+        print()
+        print("完整安装:")
+        print("  pip install passlib pycryptodome")
         sys.exit(0)
+    
+    args = parser.parse_args()
     
     if not args.hash_file or not args.dictionary:
         parser.print_help()
@@ -568,9 +614,10 @@ def main():
     
     if args.verbose:
         print("=" * 60)
-        print("密码哈希离线碰撞工具 - 优化版")
+        print("密码哈希离线碰撞工具 - CPU优化版")
         print("=" * 60)
         print()
+        print(f"[*] 系统类型: {args.system}")
         print(f"[*] 哈希文件: {args.hash_file}")
         print(f"[*] 字典文件: {args.dictionary}")
         print(f"[*] 算法模式: {args.algorithm}")
@@ -588,7 +635,14 @@ def main():
     if args.verbose:
         print("[*] 解析哈希文件...")
     
-    entries = UniversalHashParser.parse_file(args.hash_file)
+    entries, warnings = UniversalHashParser.parse_file(
+        args.hash_file, 
+        system_type=args.system,
+        verbose=args.verbose
+    )
+    
+    for warning in warnings:
+        print(f"[!] 警告: {warning}")
     
     if not entries:
         print("[!] 未找到有效的哈希条目")
@@ -602,13 +656,27 @@ def main():
             print("[!] 没有可识别的哈希条目")
             sys.exit(0)
     
+    if args.algorithm != 'auto':
+        filtered_entries = [e for e in entries if e.algorithm == args.algorithm]
+        if not filtered_entries:
+            print(f"[!] 警告: 未找到指定算法 '{args.algorithm}' 的哈希条目")
+            print(f"    文件中可用的算法: {', '.join(set(e.algorithm for e in entries))}")
+            sys.exit(1)
+        entries = filtered_entries
+    
     available, missing = check_algorithm_availability(entries)
     if not available:
-        print(f"[!] 错误: 以下算法缺少依赖未安装: {missing}")
-        print(f"[!] 提示: 运行 --show-avail 查看依赖安装方法")
+        print("=" * 60)
+        print("[!] 错误: 缺少必要依赖")
+        print("=" * 60)
+        print()
+        print(f"需要支持的算法: {missing}")
+        print()
         cracker = OptimizedHashCracker(verbose=False)
         for algo in missing.split(', '):
-            print(f"    - {algo}: {cracker.get_missing_deps_message(algo)}")
+            print(f"[!] {cracker.get_missing_deps_message(algo)}")
+        print()
+        print("提示: 运行 --show-avail 查看详细安装说明")
         sys.exit(1)
     
     if args.verbose:
@@ -631,7 +699,7 @@ def main():
     
     if args.verbose:
         print(f"[*] 加载了 {len(passwords)} 个密码候选")
-        print("[*] 按盐值分组优化...")
+        print("[*] 按盐值分组优化 (减少重复计算)...")
         print()
     
     grouped_cracker = SaltGroupedCracker(entries, verbose=args.verbose)

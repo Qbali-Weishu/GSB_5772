@@ -1,0 +1,18 @@
+# 测试无效哈希警告
+# 包含有效和无效的哈希
+
+# 有效哈希 - valid1 密码: admin
+valid1:$6$rounds=656000$saltA$pQ8eumAw6X5V/nbYZguuiHTaybjlMbucW2R.qzIimQEbwi06jyMYIQwCPia.OPB9hvk8F6BGB7sSZBAHhSBI70
+
+# 无效哈希 - 无法识别的格式
+invalid1:this_is_not_a_valid_hash_format
+
+# 另一个无效哈希
+invalid2:abc123xyz
+
+# 有效哈希 - valid2 密码: password
+valid2:$6$rounds=656000$saltB$Uw9Qz3QibLFBpFEDiioJ4FilHexnDAsHzl/ZXbRJBwGQvP5flGsa09gSesObUVamRxi/7dtHIfsqvE/TDw8rn0
+
+# 锁定账户 - 应该跳过
+locked:*:19000:0:99999:7:::
+disabled:!:19000:0:99999:7:::
