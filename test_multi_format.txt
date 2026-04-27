@@ -1,0 +1,18 @@
+# 测试多种哈希格式
+# 这是一个混合格式的测试文件
+
+# 标准shadow格式 - user11 密码: admin123 (用已知密码测试)
+user11:$6$testA$b8gPOEnnSyANFPijycfJtRPVR5D8ycy1IoGee0Lxq.LstR95yTZuDjax.cAEfQM.rvQeZFxkpCsyuC2iQxqw6.:19000:0:99999:7:::
+
+# 用户名:哈希 简单格式
+testuser:$6$testB$c9gPOEnnSyANFPijycfJtRPVR5D8ycy1IoGee0Lxq.LstR95yTZuDjax.cAEfQM.rvQeZFxkpCsyuC2iQxqw6.
+
+# 注释行应该被跳过
+# 这是一个注释
+
+# 空行应该被跳过
+
+# 锁定账户应该被跳过
+locked_user:*:19000:0:99999:7:::
+disabled_user:!:19000:0:99999:7:::
+no_pass::19000:0:99999:7:::

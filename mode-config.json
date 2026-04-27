@@ -1,0 +1,40 @@
+{
+  "parameters": [
+    {
+      "keyword": "--system",
+      "desc": "目标系统类型，可选值：windows 或 linux",
+      "default": null,
+      "must": true
+    },
+    {
+      "keyword": "--hash-file",
+      "desc": "哈希文件路径，Windows系统为SAM导出文件，Linux系统为/etc/shadow文件",
+      "default": null,
+      "must": true
+    },
+    {
+      "keyword": "--dictionary",
+      "desc": "字典文件路径，每行一个密码候选",
+      "default": null,
+      "must": true
+    },
+    {
+      "keyword": "--algorithm",
+      "desc": "哈希算法，可选值：ntlm (Windows), sha512crypt (Linux SHA-512), sha256crypt (Linux SHA-256), md5crypt (Linux MD5)",
+      "default": null,
+      "must": true
+    },
+    {
+      "keyword": "--threads",
+      "desc": "并行线程数，建议设置为CPU核心数",
+      "default": "4",
+      "must": false
+    },
+    {
+      "keyword": "--verbose",
+      "desc": "是否显示详细进度信息，可选值：true 或 false",
+      "default": "false",
+      "must": false
+    }
+  ]
+}
