@@ -1,0 +1,37 @@
+# 测试用 /etc/shadow 样本文件
+# 包含10个弱密码用户，密码都在字典文件中
+
+# user1 密码: admin
+user1:$6$rounds=656000$test01$18gPOEnnSyANFPijycfJtRPVR5D8ycy1IoGee0Lxq.LstR95yTZuDjax.cAEfQM.rvQeZFxkpCsyuC2iQxqw6.:19000:0:99999:7:::
+
+# user2 密码: password
+user2:$6$rounds=656000$test02$d94OtfApFp7xpMDAF//pEdjRtWn8C3eGzyLwPOSkjqzAM3RSbSuJvKABnc4Djw8xVQQ3qZtI.g79p5mro9VaM1:19000:0:99999:7:::
+
+# user3 密码: 123456
+user3:$6$rounds=656000$test03$NlFyAGUD2LbH6yAZvXCCBCMveeIizQlZadCENugzyDs1Glab42QRA/saQtUO53i2nuQoRIczpdYoYhrS5H.QP.:19000:0:99999:7:::
+
+# user4 密码: root
+user4:$6$rounds=656000$test04$KRjqgMcwIAcfoSTvlg9iV.jujnLIEUHfbuwH.8VpTJS0gYqrFPyS0JWXxZ/MdGTAtIKTNJJt8KE.yrueVvdBt0:19000:0:99999:7:::
+
+# user5 密码: test
+user5:$6$rounds=656000$test05$swVeE4F1m4yvpNdDwgcAWxLYL/Sb7W5EOO1IIpsgyA8HpBvoHQHT3pWaSbd0S801HW2ms8y9JpGxFjlQmOtsY.:19000:0:99999:7:::
+
+# user6 密码: qwerty
+user6:$6$rounds=656000$test06$EH8QS0tOLIXRBJDRlczcqLO.WNjdHs67ndNKotNjNawBpJesrBpOCciJXHv56C71CeZQh5P5clIWizzjBT6IZ0:19000:0:99999:7:::
+
+# user7 密码: 123456789
+user7:$6$rounds=656000$test07$yw.y.jadrqWRLIspnDuiEC541lsGlDBnMomhFq6q.2gjJBdUiRfW8.6tAgmUaWiua4JyyKAOMVFNBtG9udLj.0:19000:0:99999:7:::
+
+# user8 密码: letmein
+user8:$6$rounds=656000$test08$c5CS4IwSCjW4m6f/WZ6WoRGJoctoZaFu5PU42GXGn8A0vqufXuoOUCMZhbEZnKSpaXO.SzDLge9PnG3fcgTlZ/:19000:0:99999:7:::
+
+# user9 密码: welcome
+user9:$6$rounds=656000$test09$.7TMDfB2D9RAJfJ2LYn8YjjPosQmABGv0VfYErwzjyMNV8gMfkWbFImFsc0HvJgWeNM.oY3frgdj0IrbqnlDZ.:19000:0:99999:7:::
+
+# user10 密码: monkey
+user10:$6$rounds=656000$test10$.1Dj/tWSfVkXleoCh5vcU0V.R0oiZGJF5jYaLPUZtnHDE5QJKmpcDAoPQAEBKCY8C59pjE4qetyQpMIa2V5yt/:19000:0:99999:7:::
+
+# 锁定的账户，应该被跳过
+locked_user1:*:19000:0:99999:7:::
+locked_user2:!:19000:0:99999:7:::
+no_password::19000:0:99999:7:::

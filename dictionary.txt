@@ -1,0 +1,23 @@
+# 测试用字典文件
+# 包含所有弱密码以及一些额外的干扰项
+
+admin
+password
+123456
+root
+test
+qwerty
+123456789
+letmein
+welcome
+monkey
+abc123
+111111
+dragon
+master
+login
+princess
+sunshine
+qwerty123
+password1
+12345678
