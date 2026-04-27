@@ -1,0 +1,14 @@
+# 测试无效哈希警告
+# 包含有效和无效的哈希
+
+# 有效哈希 - userA 密码: admin (SHA-512 Crypt)
+userA:$6$rounds=656000$testX$18gPOEnnSyANFPijycfJtRPVR5D8ycy1IoGee0Lxq.LstR95yTZuDjax.cAEfQM.rvQeZFxkpCsyuC2iQxqw6.:19000:0:99999:7:::
+
+# 无效哈希 - 无法识别的格式
+invalid1:this_is_not_a_valid_hash_format
+
+# 另一个无效哈希
+invalid2:abc123xyz
+
+# 有效哈希 - userB 密码: password
+userB:$6$rounds=656000$testY$d94OtfApFp7xpMDAF//pEdjRtWn8C3eGzyLwPOSkjqzAM3RSbSuJvKABnc4Djw8xVQQ3qZtI.g79p5mro9VaM1:19000:0:99999:7:::

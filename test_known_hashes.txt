@@ -1,0 +1,39 @@
+# 测试用已知密码哈希文件
+# 所有密码都在 dictionary.txt 中
+
+# testuser1: 密码 = admin
+testuser1:$6$rounds=656000$known01$RrdSq.QkVBZ/e3MT9VCm3Jk4fQxTePfMKJSe2Bw9CUd/5sHhKhKgON.HT2OHDeEzZ2ZGGElrI/QvxHAJ4pcn..
+
+# testuser2: 密码 = password
+testuser2:$6$rounds=656000$known02$GgudLbYiWow/MB/uGfKqjsWLM9i.FUBnKUvNZDu3.KVWbYD52dMn5xCNXCHgamEjUcPGMcqhOAp1XoF0ebq6X/
+
+# testuser3: 密码 = 123456
+testuser3:$6$rounds=656000$known03$GEH1/6xp5l.xqNp1MyNFqLQ1XyUWS4TnrHJIp1XXsZL7LlQ6eOsRyTqODuxPdco2nWywa7Mz6J63/dat6jT.J0
+
+# testuser4: 密码 = root
+testuser4:$6$rounds=656000$known04$rcwPcLAgAGEwj1SBtf08iQwHLLwqjAJFvHovhnKHwo5sCkG8pExcHSM8xMUUDqSEqIVbyNwWwHtKvpS0yt5M61
+
+# testuser5: 密码 = test
+testuser5:$6$rounds=656000$known05$isxhft7UhEBxMkUwglcZ.3Z7DUgugSwFwMOURRPKwBYL1sVbxEYDHyixpC0x5vYMYMPnh5LQb99MKvwi/T4ay1
+
+# testuser6: 密码 = qwerty
+testuser6:$6$rounds=656000$known06$XVxN2qq59IH2UY5R2mLe8fteQ7xK//HvOYTP1zUD29IfY4z.zmOsbJM5Tq9FBhELft.Hojwe7.WECpSoPCPn./
+
+# testuser7: 密码 = 123456789
+testuser7:$6$rounds=656000$known07$QVqw/SpRKOlzYaQ8stt9jnWbDMUMBXUsF00RLvXBoF63MR.qWMdyhC0zGGeRQppD0dxkDdqm5RvRkE3r.FJ.n0
+
+# testuser8: 密码 = letmein
+testuser8:$6$rounds=656000$known08$Qs77v.rPUGxoyq6Hc3tHdRd1ubxcI2a4MJDGVDF0yP/Vn9dripUaZZc34bVkyjqCAT5w8PDWs4rBrVsvIeNig1
+
+# testuser9: 密码 = welcome
+testuser9:$6$rounds=656000$known09$L3/4jNDD1iLSDD7DV5oLmr/6MfA708Jq0R8mBcGt6D45.nyEtBr3PZ70SBM45zAiEio6on4SDRlo8ZsWSwXD/.
+
+# testuser10: 密码 = monkey
+testuser10:$6$rounds=656000$known10$irL/gm/5pHKB4G6RUQv.xZiWq2EkYzv0BBvgFTMSY0rMC22XfHuol1x0EcaTlGTwNwvdhD68K5DARZCKXpC831
+
+# 混合格式测试: shadow格式
+mixed_shadow:$6$rounds=656000$mixed$ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:19000:0:99999:7:::
+
+# 锁定账户 (应该跳过)
+locked:*:19000:0:99999:7:::
+disabled:!:19000:0:99999:7:::
